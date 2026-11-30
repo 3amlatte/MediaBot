@@ -1,0 +1,62 @@
+name: Discord release note
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post release to Discord
+        uses: actions/github-script@v7
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          ACCENT: ${{ vars.DISCORD_ACCENT || 'E0A33A' }}
+        with:
+          script: |
+            const repo = `${context.repo.owner}/${context.repo.repo}`;
+            const rel = context.payload.release ?? {
+              name: 'Workflow test',
+              tag_name: 'v0.0.0',
+              body: 'Dry run triggered by hand. No real release needed.',
+              html_url: `https://github.com/${repo}/releases`,
+              assets: []
+            };
+
+            const skip = /\.sha256$|\.txt$|\.png$|\.jpe?g$|\.svg$|\.webp$/i;
+            const assets = (rel.assets || [])
+              .filter(a => !skip.test(a.name))
+              .map(a => `[${a.name}](${a.browser_download_url})`)
+              .join(' Â· ');
+
+            const notes = (rel.body || '').trim().split('\n').slice(0, 10).join('\n');
+            const fields = [
+              { name: 'Repo', value: repo, inline: true },
+              { name: 'Tag', value: rel.tag_name || 'â€”', inline: true }
+            ];
+            if (assets) fields.push({ name: 'Download', value: assets.slice(0, 1000) });
+
+            const payload = {
+              username: '3am Labs',
+              embeds: [{
+                title: (rel.name || rel.tag_name || 'New release').slice(0, 250),
+                url: rel.html_url,
+                description: notes ? notes.slice(0, 3800) : undefined,
+                color: parseInt(process.env.ACCENT || 'E0A33A', 16),
+                fields,
+                footer: { text: '3am Labs Â· GitHub' },
+                timestamp: new Date().toISOString()
+              }]
+            };
+
+            const res = await fetch(`${process.env.WEBHOOK}?wait=true`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) core.setFailed(`Discord returned ${res.status}: ${await res.text()}`);
