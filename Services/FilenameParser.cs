@@ -42,8 +42,8 @@ public static class FilenameParser
         var title = name[..cut];
         title = JunkRx.Replace(title, "");
         title = BracketRx.Replace(title, " ");
-        title = StripReleaseGroup(title);
         title = title.Replace('.', ' ').Replace('_', ' ');
+        title = StripReleaseGroup(title);
         title = Regex.Replace(title, @"\s+", " ").Trim(' ', '-');
 
         return new ParsedName(title, season, episode, year, tagEnd);

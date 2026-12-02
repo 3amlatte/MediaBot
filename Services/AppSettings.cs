@@ -22,7 +22,12 @@ public record AppSettings(
     string MetadataSource = "tmdb",
     string TvdbApiKey = "",
     string TvdbPin = "",
-    bool CheckUpdates = true);
+    bool CheckUpdates = true,
+    string OrganizeRoot = "",
+    bool OrganizeBuckets = true,
+    bool OrganizeRenameFiles = false,
+    bool OrganizeRenameFolders = true,
+    string OrganizeScope = "both");
 
 public static class SettingsStore
 {

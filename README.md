@@ -2,13 +2,14 @@
 
 # MediaBot
 
-**Current release: 2.5.0** — [download](https://github.com/3amlatte/MediaBot/releases/latest) · [what's new](https://github.com/3amlatte/MediaBot/releases)
+**Current release: 2.6.0** — [download](https://github.com/3amlatte/MediaBot/releases/latest) · [what's new](https://github.com/3amlatte/MediaBot/releases)
 
 A FileBot-style desktop app for Windows that renames TV episodes, movies, and subtitles from TMDB or TheTVDB, checks Sonarr for missing episodes, and verifies checksums.
 
 ## Features
 
 - **Rename** TV episodes and movies from TMDB or TheTVDB, with templates and Plex-style folder layouts.
+- **Organize** a whole library into Plex folders in one pass, with optional A–Z buckets and undo.
 - **Match** dialog with posters, smart searching that handles full scene file names, and season/episode titles.
 - **Episodes** browser that marks which episodes you already have.
 - **Subtitles** matching from local files or OpenSubtitles, with UTF-8 conversion.
@@ -75,13 +76,30 @@ Subtitles are matched to videos by season/episode (TV) or by filename prefix (mo
 
 ## Dry run
 
-Dry run is a debug option. Turn it on under **Preferences > Debug > Dry run**. When it's on, **Rename** reports what would be renamed and changes nothing.
+Dry run is a debug option. Turn it on under **Preferences > Debug > Dry run**. When it's on, **Rename** and **Organize** report what they would do and change nothing.
 
 ## Plex naming
 
 Open **Preferences** and click **Reset to Plex naming** to restore the Plex/Kodi/Jellyfin defaults:
 - TV: `Show Name/Season 01/Show Name - S01E01 - Title.mkv` (needs an output folder)
 - Movies: `Movie Name (2010)/Movie Name (2010).mkv` (needs an output folder)
+
+## Organize a library
+
+**Organize** in the left rail restructures an existing library in bulk, without matching each title by hand. Use it when files sit loose in one folder, or in letter buckets such as `M:\MOVIES\A`, `...\B`, `...\0-9`.
+
+1. Pick the library folder, for example `M:\MOVIES`.
+2. Choose options:
+   - **Letter buckets** keeps a file in the bucket it is already in. A loose file at the root goes into `A`–`Z` or `0-9` by its first significant word, so *The Matrix* goes in `M`.
+   - **Rename existing movie folders** renames release-style folders such as `Sausage.Party.2016.1080p.BluRay.x265-RARBG` to `Sausage Party (2016)` and keeps everything inside, including `Subs` and artwork.
+   - **Rename video files** also renames each video and its subtitles with the name templates from Preferences.
+   - **Include** limits the pass to movies, TV, or both.
+3. Click **Scan** to preview every action. Nothing changes yet.
+4. Click **Organize** to apply. **Undo last** reverses the batch.
+
+Movies become `Title (Year)/Title (Year).ext`; TV becomes `Show/Season 01/Show - S01E02.ext`. Folders that are already in that shape are left alone, so running Organize twice is safe. `Extras`, `Featurettes`, `Sample` and `Subs` folders are ignored, and a file with no year in its name is listed as **Review** instead of being guessed.
+
+TV episodes need an `S01E02` tag in the file name. Anime using absolute numbering (`Show - 12.mkv`) carries no season or episode information, so it is treated as a movie; run it through **Match** first to add `SxxExx`, then organize.
 
 ## Artwork and NFO files
 
@@ -177,7 +195,7 @@ dotnet run --project MediaRenamer.csproj
 To build the installer, install the WiX tool (`dotnet tool install --global wix`) and run:
 
 ```
-powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 2.5.0
+powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1 -Version 2.6.0
 ```
 
 The MSI is written to `dist\MediaBot-<version>-x64.msi`. The script removes older MSI builds from `dist` first.
@@ -185,7 +203,7 @@ The MSI is written to `dist\MediaBot-<version>-x64.msi`. The script removes olde
 To build the portable ZIP:
 
 ```
-powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1 -Version 2.5.0
+powershell -ExecutionPolicy Bypass -File installer\build-portable.ps1 -Version 2.6.0
 ```
 
 The ZIP is written to `dist\MediaBot-<version>-portable-x64.zip`. It contains a self-contained x64 build, the README and licence, and the `MediaBot.portable` marker that enables portable mode.

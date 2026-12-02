@@ -8,7 +8,7 @@ public record NamingOptions(string TvTemplate, string MovieTemplate, string TvFo
 
 public record RenameMove(string From, string To);
 
-public record RenameBatch(DateTime Time, List<RenameMove> Moves, List<string> CreatedDirs, List<string>? CreatedFiles = null);
+public record RenameBatch(DateTime Time, List<RenameMove> Moves, List<string> CreatedDirs, List<string>? CreatedFiles = null, List<RenameMove>? RenamedDirs = null);
 
 public static class Renamer
 {
@@ -155,10 +155,24 @@ public static class Renamer
             }
         }
 
+        // Folder renames are undone last, once any files that were moved into them are back out.
+        foreach (var dir in (batch.RenamedDirs ?? new()).AsEnumerable().Reverse().ToList())
+        {
+            if (!Directory.Exists(dir.To) || Directory.Exists(dir.From)) continue;
+            try
+            {
+                Directory.Move(dir.To, dir.From);
+                batch.RenamedDirs!.Remove(dir);
+            }
+            catch (IOException)
+            {
+            }
+        }
+
         return restored;
     }
 
-    static List<string> EnsureDirectory(string dir)
+    internal static List<string> EnsureDirectory(string dir)
     {
         var created = new List<string>();
         for (var d = dir; !string.IsNullOrEmpty(d) && !Directory.Exists(d); d = Path.GetDirectoryName(d))
@@ -210,7 +224,7 @@ public static class Renamer
         return sub.Stem[video.Stem.Length..];
     }
 
-    static string Format(string template, string title, int? season, int? episode, string? epTitle, string? year)
+    public static string Format(string template, string title, int? season, int? episode, string? epTitle, string? year)
     {
         var s = template
             .Replace("{n}", title)

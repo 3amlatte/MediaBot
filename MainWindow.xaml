@@ -24,6 +24,12 @@
                         <TextBlock Text="Rename" Style="{StaticResource NavLabel}"/>
                     </StackPanel>
                 </Button>
+                <Button x:Name="OrganizeNav" Style="{StaticResource NavButton}" ToolTip="Create Plex folder structure for a library" Click="Organize_Click">
+                    <StackPanel>
+                        <TextBlock Text="&#xE8B7;" Style="{StaticResource NavIcon}"/>
+                        <TextBlock Text="Organize" Style="{StaticResource NavLabel}"/>
+                    </StackPanel>
+                </Button>
                 <Button x:Name="EpisodesNav" Style="{StaticResource NavButton}" ToolTip="Browse a show's episodes" Click="Episodes_Click">
                     <StackPanel>
                         <TextBlock Text="&#xE714;" Style="{StaticResource NavIcon}"/>
@@ -133,6 +139,7 @@
         </Grid>
 
         <local:SubtitlesPanel x:Name="SubtitlesPanel" Grid.Row="0" Grid.Column="1" Margin="8,6,8,4" Visibility="Collapsed"/>
+        <local:OrganizePanel x:Name="OrganizePanel" Grid.Row="0" Grid.Column="1" Margin="8,6,8,4" Visibility="Collapsed"/>
         <local:ListPanel x:Name="ListPanel" Grid.Row="0" Grid.Column="1" Margin="8,6,8,4" Visibility="Collapsed"/>
         <local:MissingPanel x:Name="MissingPanel" Grid.Row="0" Grid.Column="1" Margin="8,6,8,4" Visibility="Collapsed"/>
         <local:SfvPanel x:Name="SfvPanel" Grid.Row="0" Grid.Column="1" Margin="8,6,8,4" Visibility="Collapsed"/>

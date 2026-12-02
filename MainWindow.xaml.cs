@@ -211,7 +211,19 @@ public partial class MainWindow : Window
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (confirm != MessageBoxResult.Yes) return;
 
+        Status(UndoLastBatch());
+    }
+
+    /// <summary>Reverses the newest batch. Shared by the Rename and Organize views.</summary>
+    public string UndoLastBatch()
+    {
+        if (_history.Count == 0) return "Nothing to undo.";
+
+        var batch = _history[^1];
+        var folderCount = batch.RenamedDirs?.Count ?? 0;
         var restored = Renamer.Undo(batch);
+        var foldersRestored = folderCount - (batch.RenamedDirs?.Count ?? 0);
+
         foreach (var move in restored)
         {
             var item = _items.FirstOrDefault(i => string.Equals(i.SourcePath, move.To, StringComparison.OrdinalIgnoreCase));
@@ -222,16 +234,33 @@ public partial class MainWindow : Window
             item.Status = "Undone";
         }
 
-        if (batch.Moves.Count == 0) _history.Remove(batch);
+        if (batch.Moves.Count == 0 && (batch.RenamedDirs?.Count ?? 0) == 0) _history.Remove(batch);
         UndoHistory.Save(_history);
         Refresh();
 
-        Status(batch.Moves.Count == 0
-            ? $"Restored {restored.Count} file(s)."
-            : $"Restored {restored.Count} file(s). {batch.Moves.Count} could not be restored (moved, or a file now exists at the original path).");
+        var parts = new List<string>();
+        if (restored.Count > 0) parts.Add($"{restored.Count} file(s)");
+        if (foldersRestored > 0) parts.Add($"{foldersRestored} folder(s)");
+        var message = parts.Count == 0 ? "Nothing was restored." : "Restored " + string.Join(" and ", parts) + ".";
+        if (batch.Moves.Count > 0)
+            message += $" {batch.Moves.Count} could not be restored (moved, or a file now exists at the original path).";
+        return message;
     }
 
     void RenameNav_Click(object sender, RoutedEventArgs e) => ShowView(RenameView, RenameNav);
+
+    void Organize_Click(object sender, RoutedEventArgs e)
+    {
+        OrganizePanel.Open(_settings, Status,
+            batch =>
+            {
+                _history.Add(batch);
+                UndoHistory.Save(_history);
+            },
+            UndoLastBatch,
+            SaveSettings);
+        ShowView(OrganizePanel, OrganizeNav);
+    }
 
     void Subtitles_Click(object sender, RoutedEventArgs e)
     {
@@ -267,12 +296,13 @@ public partial class MainWindow : Window
     {
         RenameView.Visibility = view == RenameView ? Visibility.Visible : Visibility.Collapsed;
         SubtitlesPanel.Visibility = view == SubtitlesPanel ? Visibility.Visible : Visibility.Collapsed;
+        OrganizePanel.Visibility = view == OrganizePanel ? Visibility.Visible : Visibility.Collapsed;
         ListPanel.Visibility = view == ListPanel ? Visibility.Visible : Visibility.Collapsed;
         MissingPanel.Visibility = view == MissingPanel ? Visibility.Visible : Visibility.Collapsed;
         SfvPanel.Visibility = view == SfvPanel ? Visibility.Visible : Visibility.Collapsed;
         EpisodesPanel.Visibility = view == EpisodesPanel ? Visibility.Visible : Visibility.Collapsed;
 
-        foreach (var button in new[] { RenameNav, EpisodesNav, SubtitlesNav, ListNav, MissingNav, SfvNav })
+        foreach (var button in new[] { RenameNav, OrganizeNav, EpisodesNav, SubtitlesNav, ListNav, MissingNav, SfvNav })
         {
             button.Background = button == nav
                 ? (Brush)FindResource("SelectedBg")
@@ -291,6 +321,14 @@ public partial class MainWindow : Window
         if (_settings.CheckUpdates) _ = CheckForUpdatesAsync();
         else UpdateLink.Visibility = Visibility.Collapsed;
         Status("Preferences saved.");
+    }
+
+    /// <summary>Persists settings changed from a panel (for example Organize's root and options).</summary>
+    public void SaveSettings(AppSettings settings)
+    {
+        _settings = settings;
+        SettingsStore.Save(settings);
+        Refresh();
     }
 
     void Window_DragOver(object sender, DragEventArgs e)
